@@ -435,6 +435,16 @@ const unitPrice = parseNum(g(27));
 // neither (stray text in the itemCode column) are not actual products.
 if (qty === 0 && unitPrice === 0) continue;
 
+// Some rows carry a text note (e.g. "ของแถม" = free gift) instead of a
+// numeric Amount. Its exact column can shift by one depending on how the
+// source sheet merged that cell, so scan a small window around the
+// discount/amount area for any leftover non-numeric text.
+let remark = '';
+for (let rc = 36; rc <= 43; rc++) {
+const v = g(rc);
+if (typeof v === 'string' && v.trim() !== '' && isNaN(parseFloat(v.replace(/,/g,'')))) { remark = v.trim(); break; }
+}
+
 rows.push({
 orderNo,
 printedDate,
@@ -447,6 +457,7 @@ barcode: String(g(9) || '').trim(),
 unitPrice,
 discount: parseNum(g(37)),
 amount: parseNum(g(41)),
+remark,
 });
 }
 
@@ -539,11 +550,11 @@ document.getElementById('summaryBar').style.display = 'none';
 document.getElementById('btnMerge').addEventListener('click', () => {
 const rows = getMergedRows();
 if (!rows.length) { addLog('ไม่มีข้อมูลที่จะรวม', 'err'); return; }
-const headers = ['OrderNo','PrintedDate','CustCode','ItemCode','Description','Qty','Unit','Barcode','UnitPrice','Discount','Amount'];
+const headers = ['OrderNo','PrintedDate','CustCode','ItemCode','Description','Qty','Unit','Barcode','UnitPrice','Discount','Amount','Remark'];
 const useHeader = document.getElementById('chkHeader').checked;
 const outData = useHeader ? [headers, ...rows.map(rowToArr)] : rows.map(rowToArr);
 const ws = XLSX.utils.aoa_to_sheet(outData);
-ws['!cols'] = [14,14,10,14,30,8,6,14,10,10,12].map(w => ({wch:w}));
+ws['!cols'] = [14,14,10,14,30,8,6,14,10,10,12,14].map(w => ({wch:w}));
 const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
 const fname = (document.getElementById('outFilename').value || 'รวมแถม-ค่าขนส่ง') + '.xlsx';
@@ -557,7 +568,7 @@ const rows = getMergedRows();
 if (!rows.length) { addLog('ไม่มีข้อมูล', 'warn'); return; }
 const preview = rows.slice(0, 50);
 document.getElementById('previewCount').textContent = `แสดง ${preview.length} / ${rows.length} rows`;
-const headers = ['Order No.','วันที่','รหัสลูกค้า','Item Code','Description','จำนวน','หน่วย','Unit Price','ส่วนลด','Amount'];
+const headers = ['Order No.','วันที่','รหัสลูกค้า','Item Code','Description','จำนวน','หน่วย','Unit Price','ส่วนลด','Amount','หมายเหตุ'];
 const html = `
 <table>
 <thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
@@ -573,6 +584,7 @@ ${preview.map(r => `<tr>
 <td class="num mono">${r.unitPrice.toLocaleString()}</td>
 <td class="num">${r.discount > 0 ? r.discount.toFixed(2)+'%' : '-'}</td>
 <td class="num mono">${r.amount.toLocaleString('th-TH',{minimumFractionDigits:2})}</td>
+<td>${r.remark || '-'}</td>
 </tr>`).join('')}
 </tbody>
 </table>`;
@@ -600,7 +612,7 @@ return rows;
 }
 
 function rowToArr(r) {
-return [r.orderNo, r.printedDate, r.custCode, r.itemCode, r.description, r.qty, r.unit, r.barcode, r.unitPrice, r.discount, r.amount];
+return [r.orderNo, r.printedDate, r.custCode, r.itemCode, r.description, r.qty, r.unit, r.barcode, r.unitPrice, r.discount, r.amount, r.remark];
 }
 
 function addLog(msg, type='info') {
