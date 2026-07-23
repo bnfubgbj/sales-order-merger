@@ -356,9 +356,17 @@ readFile(entry);
 
 function readFile(entry) {
 const reader = new FileReader();
+reader.onerror = () => {
+entry.status = 'err';
+entry.error = 'อ่านไฟล์ไม่สำเร็จ (FileReader error)';
+addLog('\u2717 ' + entry.name + ': อ่านไฟล์ไม่สำเร็จ', 'err');
+renderFileList();
+updateSummary();
+};
 reader.onload = e => {
 try {
-const wb = XLSX.read(e.target.result, { type: 'binary', cellDates: false });
+const data = new Uint8Array(e.target.result);
+const wb = XLSX.read(data, { type: 'array', cellDates: false });
 const ws = wb.Sheets[wb.SheetNames[0]];
 const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
 
@@ -454,7 +462,7 @@ addLog('\u2717 ' + entry.name + ': ' + err.message, 'err');
 renderFileList();
 updateSummary();
 };
-reader.readAsBinaryString(entry.file);
+reader.readAsArrayBuffer(entry.file);
 }
 
 function parseNum(v) {
@@ -472,7 +480,7 @@ el.innerHTML = files.map((f, i) => `
 <span class="file-icon">${f.status==='ok'?'📄':f.status==='loading'?'⏳':'⚠️'}</span>
 <div class="file-info">
 <div class="file-name">${f.name}</div>
-<div class="file-meta">${f.orderNo || '…'} · ${f.rows} rows</div>
+<div class="file-meta">${f.status==='err' ? ('\u26a0 ' + (f.error || 'เกิดข้อผิดพลาด')) : (f.orderNo || '…') + ' · ' + f.rows + ' rows'}</div>
 </div>
 <span class="file-badge ${f.status==='ok'?'badge-ok':f.status==='loading'?'badge-loading':'badge-err'}">
 ${f.status==='ok'?'OK':f.status==='loading'?'อ่านอยู่...':'ERROR'}
