@@ -6,616 +6,589 @@
 <title>รวม Sales Order XLS</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
-
-  :root {
-    --bg: #0f1117;
-    --surface: #1a1d27;
-    --surface2: #22263a;
-    --border: #2e3350;
-    --accent: #4f8ef7;
-    --accent2: #36e8b4;
-    --danger: #f7556a;
-    --text: #e8ecf4;
-    --text2: #8892b0;
-    --text3: #4a5270;
-    --success: #36e8b4;
-    --warn: #f7b955;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    font-family: 'IBM Plex Sans Thai', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    padding: 24px 20px 60px;
-  }
-
-  /* grid bg */
-  body::before {
-    content: '';
-    position: fixed; inset: 0; z-index: 0;
-    background-image:
-      linear-gradient(rgba(79,142,247,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(79,142,247,0.04) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none;
-  }
-
-  .wrapper { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; }
-
-  /* header */
-  .header { margin-bottom: 32px; }
-  .header-label {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px; letter-spacing: 3px;
-    color: var(--accent); text-transform: uppercase;
-    margin-bottom: 8px;
-  }
-  h1 {
-    font-size: 28px; font-weight: 700;
-    color: var(--text);
-    line-height: 1.2;
-  }
-  h1 span { color: var(--accent); }
-  .subtitle { font-size: 13px; color: var(--text2); margin-top: 6px; }
-
-  /* drop zone */
-  .drop-zone {
-    border: 2px dashed var(--border);
-    border-radius: 12px;
-    background: var(--surface);
-    padding: 40px 24px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-    position: relative;
-  }
-  .drop-zone:hover, .drop-zone.drag-over {
-    border-color: var(--accent);
-    background: rgba(79,142,247,0.06);
-  }
-  .drop-icon {
-    font-size: 40px; margin-bottom: 12px;
-  }
-  .drop-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
-  .drop-sub { font-size: 13px; color: var(--text2); }
-  .drop-zone input[type=file] {
-    position: absolute; inset: 0; opacity: 0; cursor: pointer;
-  }
-  .btn-browse {
-    display: inline-block; margin-top: 16px;
-    background: var(--accent); color: #fff;
-    padding: 8px 20px; border-radius: 6px;
-    font-size: 13px; font-weight: 600;
-    font-family: 'IBM Plex Sans Thai', sans-serif;
-    pointer-events: none;
-  }
-
-  /* file list */
-  .file-list { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
-  .file-item {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 14px;
-    display: flex; align-items: center; gap: 12px;
-    animation: fadeIn 0.2s ease;
-  }
-  @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
-  .file-icon { font-size: 20px; }
-  .file-info { flex: 1; min-width: 0; }
-  .file-name {
-    font-size: 13px; font-weight: 500; color: var(--text);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .file-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
-  .file-badge {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px; padding: 2px 8px; border-radius: 20px;
-    white-space: nowrap;
-  }
-  .badge-ok { background: rgba(54,232,180,0.15); color: var(--accent2); border: 1px solid rgba(54,232,180,0.3); }
-  .badge-err { background: rgba(247,85,106,0.15); color: var(--danger); border: 1px solid rgba(247,85,106,0.3); }
-  .badge-loading { background: rgba(247,185,85,0.15); color: var(--warn); border: 1px solid rgba(247,185,85,0.3); }
-  .btn-remove {
-    background: none; border: none; cursor: pointer;
-    color: var(--text3); font-size: 16px; padding: 4px;
-    border-radius: 4px; transition: color 0.15s;
-  }
-  .btn-remove:hover { color: var(--danger); }
-
-  /* summary bar */
-  .summary-bar {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px 18px;
-    margin-top: 20px;
-    display: flex; gap: 24px; flex-wrap: wrap;
-    align-items: center;
-  }
-  .stat { display: flex; flex-direction: column; gap: 2px; }
-  .stat-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
-  .stat-value { font-size: 18px; font-weight: 700; color: var(--text); font-family: 'IBM Plex Mono', monospace; }
-  .stat-value.accent { color: var(--accent); }
-  .stat-value.green { color: var(--accent2); }
-
-  /* controls */
-  .controls { margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .btn {
-    font-family: 'IBM Plex Sans Thai', sans-serif;
-    font-size: 13px; font-weight: 600;
-    padding: 10px 22px; border-radius: 7px;
-    border: none; cursor: pointer;
-    transition: all 0.15s; display: flex; align-items: center; gap: 7px;
-  }
-  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-primary {
-    background: var(--accent); color: #fff;
-  }
-  .btn-primary:hover:not(:disabled) {
-    background: #6ba3f9; transform: translateY(-1px);
-    box-shadow: 0 4px 16px rgba(79,142,247,0.35);
-  }
-  .btn-secondary {
-    background: var(--surface2); color: var(--text);
-    border: 1px solid var(--border);
-  }
-  .btn-secondary:hover:not(:disabled) {
-    border-color: var(--accent); color: var(--accent);
-  }
-  .btn-danger {
-    background: rgba(247,85,106,0.12); color: var(--danger);
-    border: 1px solid rgba(247,85,106,0.3);
-  }
-  .btn-danger:hover:not(:disabled) {
-    background: rgba(247,85,106,0.2);
-  }
-
-  /* options */
-  .options-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px 18px;
-    margin-top: 16px;
-    display: flex; gap: 20px; flex-wrap: wrap; align-items: center;
-  }
-  .opt-group { display: flex; flex-direction: column; gap: 6px; }
-  .opt-label { font-size: 11px; color: var(--text2); letter-spacing: 0.5px; }
-  .opt-input {
-    background: var(--surface2); border: 1px solid var(--border);
-    color: var(--text); font-family: 'IBM Plex Sans Thai', sans-serif;
-    font-size: 13px; padding: 6px 10px; border-radius: 6px;
-    outline: none; width: 200px;
-  }
-  .opt-input:focus { border-color: var(--accent); }
-  .toggle-row { display: flex; align-items: center; gap: 8px; }
-  .toggle-row label { font-size: 13px; color: var(--text); cursor: pointer; }
-  input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
-
-  /* preview table */
-  .preview-section { margin-top: 28px; }
-  .preview-title {
-    font-size: 12px; font-weight: 600; letter-spacing: 1.5px;
-    text-transform: uppercase; color: var(--text2);
-    margin-bottom: 12px; display: flex; gap: 10px; align-items: center;
-  }
-  .preview-title::after {
-    content: ''; flex: 1; height: 1px; background: var(--border);
-  }
-  .table-wrap {
-    overflow-x: auto; border-radius: 10px;
-    border: 1px solid var(--border);
-  }
-  table {
-    width: 100%; border-collapse: collapse; font-size: 12px;
-  }
-  th {
-    background: var(--surface2); color: var(--accent);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
-    padding: 9px 12px; text-align: left;
-    border-bottom: 1px solid var(--border);
-    white-space: nowrap;
-  }
-  td {
-    padding: 8px 12px; border-bottom: 1px solid rgba(46,51,80,0.6);
-    color: var(--text); white-space: nowrap;
-  }
-  tr:last-child td { border-bottom: none; }
-  tr:hover td { background: rgba(79,142,247,0.04); }
-  .mono { font-family: 'IBM Plex Mono', monospace; color: var(--accent2); }
-  .num { text-align: right; }
-
-  /* log */
-  .log-box {
-    background: #0a0c14;
-    border: 1px solid var(--border);
-    border-radius: 8px; padding: 14px;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px; line-height: 1.7;
-    max-height: 160px; overflow-y: auto;
-    margin-top: 16px; display: none;
-  }
-  .log-box.visible { display: block; }
-  .log-ok { color: var(--accent2); }
-  .log-err { color: var(--danger); }
-  .log-info { color: var(--text2); }
-  .log-warn { color: var(--warn); }
-
-  /* empty state */
-  .empty-state {
-    text-align: center; padding: 32px;
-    color: var(--text3); font-size: 13px;
-  }
-
-  .tag {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px; padding: 1px 7px; border-radius: 3px;
-    background: rgba(79,142,247,0.15); color: var(--accent);
-  }
-
-  /* scroll */
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: var(--surface); }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root {
+--bg: #0f1117;
+--surface: #1a1d27;
+--surface2: #22263a;
+--border: #2e3350;
+--accent: #4f8ef7;
+--accent2: #36e8b4;
+--danger: #f7556a;
+--text: #e8ecf4;
+--text2: #8892b0;
+--text3: #4a5270;
+--success: #36e8b4;
+--warn: #f7b955;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+font-family: 'IBM Plex Sans Thai', sans-serif;
+background: var(--bg);
+color: var(--text);
+min-height: 100vh;
+padding: 24px 20px 60px;
+}
+body::before {
+content: '';
+position: fixed; inset: 0; z-index: 0;
+background-image:
+linear-gradient(rgba(79,142,247,0.04) 1px, transparent 1px),
+linear-gradient(90deg, rgba(79,142,247,0.04) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+}
+.wrapper { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; }
+.header { margin-bottom: 32px; }
+.header-label {
+font-family: 'IBM Plex Mono', monospace;
+font-size: 11px; letter-spacing: 3px;
+color: var(--accent); text-transform: uppercase;
+margin-bottom: 8px;
+}
+h1 {
+font-size: 28px; font-weight: 700;
+color: var(--text);
+line-height: 1.2;
+}
+h1 span { color: var(--accent); }
+.subtitle { font-size: 13px; color: var(--text2); margin-top: 6px; }
+.drop-zone {
+border: 2px dashed var(--border);
+border-radius: 12px;
+background: var(--surface);
+padding: 40px 24px;
+text-align: center;
+cursor: pointer;
+transition: border-color 0.2s, background 0.2s;
+position: relative;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+border-color: var(--accent);
+background: rgba(79,142,247,0.06);
+}
+.drop-icon {
+font-size: 40px; margin-bottom: 12px;
+}
+.drop-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.drop-sub { font-size: 13px; color: var(--text2); }
+.drop-zone input[type=file] {
+position: absolute; inset: 0; opacity: 0; cursor: pointer;
+}
+.btn-browse {
+display: inline-block; margin-top: 16px;
+background: var(--accent); color: #fff;
+padding: 8px 20px; border-radius: 6px;
+font-size: 13px; font-weight: 600;
+font-family: 'IBM Plex Sans Thai', sans-serif;
+pointer-events: none;
+}
+.file-list { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+.file-item {
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 10px 14px;
+display: flex; align-items: center; gap: 12px;
+animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+.file-icon { font-size: 20px; }
+.file-info { flex: 1; min-width: 0; }
+.file-name {
+font-size: 13px; font-weight: 500; color: var(--text);
+white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.file-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.file-badge {
+font-family: 'IBM Plex Mono', monospace;
+font-size: 10px; padding: 2px 8px; border-radius: 20px;
+white-space: nowrap;
+}
+.badge-ok { background: rgba(54,232,180,0.15); color: var(--accent2); border: 1px solid rgba(54,232,180,0.3); }
+.badge-err { background: rgba(247,85,106,0.15); color: var(--danger); border: 1px solid rgba(247,85,106,0.3); }
+.badge-loading { background: rgba(247,185,85,0.15); color: var(--warn); border: 1px solid rgba(247,185,85,0.3); }
+.btn-remove {
+background: none; border: none; cursor: pointer;
+color: var(--text3); font-size: 16px; padding: 4px;
+border-radius: 4px; transition: color 0.15s;
+}
+.btn-remove:hover { color: var(--danger); }
+.summary-bar {
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 14px 18px;
+margin-top: 20px;
+display: flex; gap: 24px; flex-wrap: wrap;
+align-items: center;
+}
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+.stat-value { font-size: 18px; font-weight: 700; color: var(--text); font-family: 'IBM Plex Mono', monospace; }
+.stat-value.accent { color: var(--accent); }
+.stat-value.green { color: var(--accent2); }
+.controls { margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.btn {
+font-family: 'IBM Plex Sans Thai', sans-serif;
+font-size: 13px; font-weight: 600;
+padding: 10px 22px; border-radius: 7px;
+border: none; cursor: pointer;
+transition: all 0.15s; display: flex; align-items: center; gap: 7px;
+}
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary {
+background: var(--accent); color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+background: #6ba3f9; transform: translateY(-1px);
+box-shadow: 0 4px 16px rgba(79,142,247,0.35);
+}
+.btn-secondary {
+background: var(--surface2); color: var(--text);
+border: 1px solid var(--border);
+}
+.btn-secondary:hover:not(:disabled) {
+border-color: var(--accent); color: var(--accent);
+}
+.btn-danger {
+background: rgba(247,85,106,0.12); color: var(--danger);
+border: 1px solid rgba(247,85,106,0.3);
+}
+.btn-danger:hover:not(:disabled) {
+background: rgba(247,85,106,0.2);
+}
+.options-panel {
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 16px 18px;
+margin-top: 16px;
+display: flex; gap: 20px; flex-wrap: wrap; align-items: center;
+}
+.opt-group { display: flex; flex-direction: column; gap: 6px; }
+.opt-label { font-size: 11px; color: var(--text2); letter-spacing: 0.5px; }
+.opt-input {
+background: var(--surface2); border: 1px solid var(--border);
+color: var(--text); font-family: 'IBM Plex Sans Thai', sans-serif;
+font-size: 13px; padding: 6px 10px; border-radius: 6px;
+outline: none; width: 200px;
+}
+.opt-input:focus { border-color: var(--accent); }
+.toggle-row { display: flex; align-items: center; gap: 8px; }
+.toggle-row label { font-size: 13px; color: var(--text); cursor: pointer; }
+input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+.preview-section { margin-top: 28px; }
+.preview-title {
+font-size: 12px; font-weight: 600; letter-spacing: 1.5px;
+text-transform: uppercase; color: var(--text2);
+margin-bottom: 12px; display: flex; gap: 10px; align-items: center;
+}
+.preview-title::after {
+content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.table-wrap {
+overflow-x: auto; border-radius: 10px;
+border: 1px solid var(--border);
+}
+table {
+width: 100%; border-collapse: collapse; font-size: 12px;
+}
+th {
+background: var(--surface2); color: var(--accent);
+font-family: 'IBM Plex Mono', monospace;
+font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+padding: 9px 12px; text-align: left;
+border-bottom: 1px solid var(--border);
+white-space: nowrap;
+}
+td {
+padding: 8px 12px; border-bottom: 1px solid rgba(46,51,80,0.6);
+color: var(--text); white-space: nowrap;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(79,142,247,0.04); }
+.mono { font-family: 'IBM Plex Mono', monospace; color: var(--accent2); }
+.num { text-align: right; }
+.log-box {
+background: #0a0c14;
+border: 1px solid var(--border);
+border-radius: 8px; padding: 14px;
+font-family: 'IBM Plex Mono', monospace;
+font-size: 11px; line-height: 1.7;
+max-height: 160px; overflow-y: auto;
+margin-top: 16px; display: none;
+}
+.log-box.visible { display: block; }
+.log-ok { color: var(--accent2); }
+.log-err { color: var(--danger); }
+.log-info { color: var(--text2); }
+.log-warn { color: var(--warn); }
+.empty-state {
+text-align: center; padding: 32px;
+color: var(--text3); font-size: 13px;
+}
+.tag {
+font-family: 'IBM Plex Mono', monospace;
+font-size: 10px; padding: 1px 7px; border-radius: 3px;
+background: rgba(79,142,247,0.15); color: var(--accent);
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 </style>
 </head>
 <body>
 <div class="wrapper">
+<div class="header">
+<div class="header-label">Nanyang · Sales Order Tool</div>
+<h1>รวม Sales Order <span>XLS</span></h1>
+<div class="subtitle">อัปโหลดไฟล์ Sales Order (72A) หลายใบ → รวมเป็นไฟล์เดียวอัตโนมัติ (รวมรายการแถม/ค่าขนส่งด้วย)</div>
+</div>
 
-  <div class="header">
-    <div class="header-label">Nanyang · Sales Order Tool</div>
-    <h1>รวม Sales Order <span>XLS</span></h1>
-    <div class="subtitle">อัปโหลดไฟล์ Sales Order (72A) หลายใบ → รวมเป็นไฟล์เดียวอัตโนมัติ</div>
-  </div>
+<div class="drop-zone" id="dropZone">
+<div class="drop-icon">📂</div>
+<div class="drop-title">ลากไฟล์วางที่นี่</div>
+<div class="drop-sub">รองรับ .xls และ .xlsx · เลือกได้หลายไฟล์พร้อมกัน</div>
+<div class="btn-browse">เลือกไฟล์</div>
+<input type="file" id="fileInput" multiple accept=".xls,.xlsx">
+</div>
 
-  <!-- Drop Zone -->
-  <div class="drop-zone" id="dropZone">
-    <div class="drop-icon">📂</div>
-    <div class="drop-title">ลากไฟล์วางที่นี่</div>
-    <div class="drop-sub">รองรับ .xls และ .xlsx · เลือกได้หลายไฟล์พร้อมกัน</div>
-    <div class="btn-browse">เลือกไฟล์</div>
-    <input type="file" id="fileInput" multiple accept=".xls,.xlsx">
-  </div>
+<div class="file-list" id="fileList"></div>
 
-  <!-- File List -->
-  <div class="file-list" id="fileList"></div>
+<div class="summary-bar" id="summaryBar" style="display:none;">
+<div class="stat">
+<span class="stat-label">ไฟล์ทั้งหมด</span>
+<span class="stat-value accent" id="statFiles">0</span>
+</div>
+<div class="stat">
+<span class="stat-label">Sales Order</span>
+<span class="stat-value" id="statOrders">0</span>
+</div>
+<div class="stat">
+<span class="stat-label">Line Items</span>
+<span class="stat-value green" id="statRows">0</span>
+</div>
+<div class="stat">
+<span class="stat-label">ยอดรวม (บาท)</span>
+<span class="stat-value green" id="statAmount">0</span>
+</div>
+</div>
 
-  <!-- Summary Bar -->
-  <div class="summary-bar" id="summaryBar" style="display:none;">
-    <div class="stat">
-      <span class="stat-label">ไฟล์ทั้งหมด</span>
-      <span class="stat-value accent" id="statFiles">0</span>
-    </div>
-    <div class="stat">
-      <span class="stat-label">Sales Order</span>
-      <span class="stat-value" id="statOrders">0</span>
-    </div>
-    <div class="stat">
-      <span class="stat-label">Line Items</span>
-      <span class="stat-value green" id="statRows">0</span>
-    </div>
-    <div class="stat">
-      <span class="stat-label">ยอดรวม (บาท)</span>
-      <span class="stat-value green" id="statAmount">0</span>
-    </div>
-  </div>
+<div class="options-panel" id="optionsPanel" style="display:none;">
+<div class="opt-group">
+<span class="opt-label">ชื่อไฟล์ผลลัพธ์</span>
+<input type="text" class="opt-input" id="outFilename" value="รวมแถม-ค่าขนส่ง">
+</div>
+<div class="opt-group" style="justify-content:flex-end;">
+<span class="opt-label">ตัวเลือก</span>
+<div class="toggle-row">
+<input type="checkbox" id="chkHeader" checked>
+<label for="chkHeader">ใส่ Header แถวแรก</label>
+</div>
+<div class="toggle-row">
+<input type="checkbox" id="chkSort" checked>
+<label for="chkSort">เรียงตาม Order No.</label>
+</div>
+</div>
+</div>
 
-  <!-- Options -->
-  <div class="options-panel" id="optionsPanel" style="display:none;">
-    <div class="opt-group">
-      <span class="opt-label">ชื่อไฟล์ผลลัพธ์</span>
-      <input type="text" class="opt-input" id="outFilename" value="รวม-sales-order">
-    </div>
-    <div class="opt-group" style="justify-content:flex-end;">
-      <span class="opt-label">ตัวเลือก</span>
-      <div class="toggle-row">
-        <input type="checkbox" id="chkHeader" checked>
-        <label for="chkHeader">ใส่ Header แถวแรก</label>
-      </div>
-      <div class="toggle-row">
-        <input type="checkbox" id="chkSort" checked>
-        <label for="chkSort">เรียงตาม Order No.</label>
-      </div>
-    </div>
-  </div>
+<div class="controls" id="controls" style="display:none;">
+<button class="btn btn-primary" id="btnMerge">⚡ รวมไฟล์ &amp; ดาวน์โหลด</button>
+<button class="btn btn-secondary" id="btnPreview">👁 Preview</button>
+<button class="btn btn-danger" id="btnClear">✕ ล้างทั้งหมด</button>
+</div>
 
-  <!-- Controls -->
-  <div class="controls" id="controls" style="display:none;">
-    <button class="btn btn-primary" id="btnMerge">⚡ รวมไฟล์ &amp; ดาวน์โหลด</button>
-    <button class="btn btn-secondary" id="btnPreview">👁 Preview</button>
-    <button class="btn btn-danger" id="btnClear">✕ ล้างทั้งหมด</button>
-  </div>
+<div class="log-box" id="logBox"></div>
 
-  <!-- Log -->
-  <div class="log-box" id="logBox"></div>
-
-  <!-- Preview -->
-  <div class="preview-section" id="previewSection" style="display:none;">
-    <div class="preview-title">Preview <span class="tag" id="previewCount"></span></div>
-    <div class="table-wrap" id="tableWrap"></div>
-  </div>
-
+<div class="preview-section" id="previewSection" style="display:none;">
+<div class="preview-title">Preview <span class="tag" id="previewCount"></span></div>
+<div class="table-wrap" id="tableWrap"></div>
+</div>
 </div>
 
 <script>
-// Column positions from MAC5 72A XLS (xlrd-verified)
+// Column positions from MAC5 72A XLS (verified against real order/gift/shipping rows)
 // Row 4 col 7 = Order No, Row 0 col 5 = Printed Date, Row 6 col 2 = CustCode
-// Data rows (odd from 15): col2=ItemCode, col13=Description, col23=Qty, col25=Unit, col27=Barcode, col32=UnitPrice, col37=Discount%, col41=Amount
+// Data rows (odd from 15): col2=ItemCode, col9=Barcode, col13=Description,
+// col23=Qty, col25=Unit, col27=UnitPrice, col32=DiscountBaht, col37=Discount%, col41=Amount
 const COLS = {
-  itemCode:    2,
-  description: 13,
-  qty:         23,
-  unit:        25,
-  barcode:     27,
-  unitPrice:   32,
-  discount:    37,
-  amount:      41
+itemCode: 2,
+barcode: 9,
+description: 13,
+qty: 23,
+unit: 25,
+unitPrice: 27,
+discountBaht: 32,
+discount: 37,
+amount: 41
 };
 const DATA_START = 15;
+
+// Labels that can appear in the ItemCode column but are NOT real line items
+// (repeated header rows, remark/summary lines, etc.) - skip these explicitly.
+const NON_ITEM_LABELS = /^(No\.?|Item ?Code|Remark|Tax ?ID|Shop ?Type|Salesman|Approved|Net ?Amount|Net ?Total|Vat|Coupon|Bill ?Promotion|Manual ?Discount)/i;
 
 let files = []; // { file, name, status, data[], orderNo, rows }
 
 // ─── Drop/Upload ────────────────────────────────────────
 const dropZone = document.getElementById('dropZone');
 const fileInput = document.getElementById('fileInput');
-
 dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
 dropZone.addEventListener('drop', e => {
-  e.preventDefault(); dropZone.classList.remove('drag-over');
-  handleFiles([...e.dataTransfer.files]);
+e.preventDefault(); dropZone.classList.remove('drag-over');
+handleFiles([...e.dataTransfer.files]);
 });
 fileInput.addEventListener('change', () => { handleFiles([...fileInput.files]); fileInput.value = ''; });
 
 function handleFiles(newFiles) {
-  const xls = newFiles.filter(f => /\.(xls|xlsx)$/i.test(f.name));
-  if (!xls.length) { addLog('ไม่พบไฟล์ .xls / .xlsx', 'err'); return; }
-  xls.forEach(f => {
-    if (files.find(x => x.name === f.name)) { addLog(`⚠ "${f.name}" มีแล้ว — ข้ามไป`, 'warn'); return; }
-    const entry = { file: f, name: f.name, status: 'loading', data: [], orderNo: '', rows: 0 };
-    files.push(entry);
-    renderFileList();
-    readFile(entry);
-  });
+const xls = newFiles.filter(f => /\.(xls|xlsx)$/i.test(f.name));
+if (!xls.length) { addLog('ไม่พบไฟล์ .xls / .xlsx', 'err'); return; }
+xls.forEach(f => {
+if (files.find(x => x.name === f.name)) { addLog(`⚠ "${f.name}" มีแล้ว — ข้ามไป`, 'warn'); return; }
+const entry = { file: f, name: f.name, status: 'loading', data: [], orderNo: '', rows: 0 };
+files.push(entry);
+renderFileList();
+readFile(entry);
+});
 }
 
 function readFile(entry) {
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const wb = XLSX.read(e.target.result, { type: 'binary', cellDates: false });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
+const reader = new FileReader();
+reader.onload = e => {
+try {
+const wb = XLSX.read(e.target.result, { type: 'binary', cellDates: false });
+const ws = wb.Sheets[wb.SheetNames[0]];
+const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
 
-      // Order No: row 4 col 7
-      const orderNo = raw[4] && raw[4][7] ? String(raw[4][7]).trim() : entry.name;
+// Order No: row 4 col 7
+const orderNo = raw[4] && raw[4][7] ? String(raw[4][7]).trim() : entry.name;
 
-      // Printed date: row 0 col 5 (Excel serial number)
-      let printedDate = '';
-      if (raw[0] && raw[0][5] != null) {
-        const d = raw[0][5];
-        if (typeof d === 'number') {
-          const jsDate = new Date(Math.round((d - 25569) * 86400 * 1000));
-          printedDate = jsDate.toISOString().split('T')[0];
-        } else {
-          printedDate = String(d).split('T')[0];
-        }
-      }
-
-      // CustCode: row 6, find cell starting with 5-8 digit code
-      let custCode = '';
-      if (raw[6]) {
-        for (let ci = 0; ci < raw[6].length; ci++) {
-          const v = raw[6][ci];
-          if (v && /^\d{5,8}\s/.test(String(v).trim())) {
-            custCode = String(v).trim().split(/\s+/)[0];
-            break;
-          }
-        }
-      }
-
-      // Auto-detect itemCode column: scan row DATA_START for first 9-digit number
-      let itemCodeCol = 2; // default
-      if (raw[DATA_START]) {
-        for (let ci = 0; ci < 50; ci++) {
-          const v = raw[DATA_START][ci];
-          if (v != null && /^\d{9}$/.test(String(v).replace(/\.0$/, ''))) {
-            itemCodeCol = ci;
-            break;
-          }
-        }
-      }
-      const off = itemCodeCol - 2; // offset from expected col 2
-      addLog('  itemCodeCol:' + itemCodeCol + ' offset:' + off, 'info');
-
-      const rows = [];
-      for (let i = DATA_START; i < raw.length; i++) {
-        const r = raw[i];
-        if (!r) continue;
-        const itemRaw = r[itemCodeCol];
-        if (itemRaw == null) continue;
-        const itemCode = String(itemRaw).replace(/\.0$/, '').trim();
-        if (!/^\d{9}$/.test(itemCode)) continue;
-
-        const g = (base) => r[base + off];
-        rows.push({
-          orderNo,
-          printedDate,
-          custCode,
-          itemCode,
-          description: String(g(13) || '').trim(),
-          qty:         parseNum(g(23)),
-          unit:        String(g(25) || '').trim(),
-          barcode:     String(g(27) || '').trim(),
-          unitPrice:   parseNum(g(32)),
-          discount:    parseNum(g(37)),
-          amount:      parseNum(g(41)),
-        });
-      }
-
-      entry.orderNo = orderNo;
-      entry.rows = rows.length;
-      entry.data = rows;
-      entry.status = rows.length > 0 ? 'ok' : 'warn';
-      addLog('\u2713 ' + entry.name + ' \u2192 ' + orderNo + ' (' + rows.length + ' rows)', rows.length > 0 ? 'ok' : 'warn');
-    } catch(err) {
-      entry.status = 'err';
-      entry.error = err.message;
-      addLog('\u2717 ' + entry.name + ': ' + err.message, 'err');
-    }
-    renderFileList();
-    updateSummary();
-  };
-  reader.readAsBinaryString(entry.file);
+// Printed date: row 0 col 5 (Excel serial number)
+let printedDate = '';
+if (raw[0] && raw[0][5] != null) {
+const d = raw[0][5];
+if (typeof d === 'number') {
+const jsDate = new Date(Math.round((d - 25569) * 86400 * 1000));
+printedDate = jsDate.toISOString().split('T')[0];
+} else {
+printedDate = String(d).split('T')[0];
 }
+}
+
+// CustCode: row 6, find cell starting with 5-8 digit code
+let custCode = '';
+if (raw[6]) {
+for (let ci = 0; ci < raw[6].length; ci++) {
+const v = raw[6][ci];
+if (v && /^\d{5,8}\s/.test(String(v).trim())) {
+custCode = String(v).trim().split(/\s+/)[0];
+break;
+}
+}
+}
+
+// Auto-detect itemCode column: scan a few data rows for a plausible code
+// (either a numeric item code like 120004090, or an alphanumeric code
+// like TR001 used for shipping-fee lines). Falls back to the known default.
+let itemCodeCol = COLS.itemCode;
+outer:
+for (let ri = DATA_START; ri < Math.min(raw.length, DATA_START + 20); ri++) {
+const r = raw[ri];
+if (!r) continue;
+for (let ci = 0; ci < 50; ci++) {
+const v = r[ci];
+if (v == null) continue;
+const s = String(v).replace(/\.0$/, '').trim();
+if (/^\d{6,10}$/.test(s) || /^[A-Za-z]{1,4}\d{2,6}$/.test(s)) {
+itemCodeCol = ci;
+break outer;
+}
+}
+}
+const off = itemCodeCol - COLS.itemCode; // offset from expected column
+
+const rows = [];
+for (let i = DATA_START; i < raw.length; i++) {
+const r = raw[i];
+if (!r) continue;
+const itemRaw = r[itemCodeCol];
+if (itemRaw == null) continue;
+const itemCode = String(itemRaw).replace(/\.0$/, '').trim();
+if (!itemCode) continue;
+if (NON_ITEM_LABELS.test(itemCode)) continue; // header repeat / remark row, not an item
+
+const g = (base) => r[base + off];
+const qty = parseNum(g(23));
+const unitPrice = parseNum(g(27));
+// A real line item always has a quantity and/or a price; rows that have
+// neither (stray text in the itemCode column) are not actual products.
+if (qty === 0 && unitPrice === 0) continue;
+
+rows.push({
+orderNo,
+printedDate,
+custCode,
+itemCode,
+description: String(g(13) || '').trim(),
+qty,
+unit: String(g(25) || '').trim(),
+barcode: String(g(9) || '').trim(),
+unitPrice,
+discount: parseNum(g(37)),
+amount: parseNum(g(41)),
+});
+}
+
+entry.orderNo = orderNo;
+entry.rows = rows.length;
+entry.data = rows;
+entry.status = rows.length > 0 ? 'ok' : 'warn';
+addLog('\u2713 ' + entry.name + ' \u2192 ' + orderNo + ' (' + rows.length + ' rows)', rows.length > 0 ? 'ok' : 'warn');
+} catch(err) {
+entry.status = 'err';
+entry.error = err.message;
+addLog('\u2717 ' + entry.name + ': ' + err.message, 'err');
+}
+renderFileList();
+updateSummary();
+};
+reader.readAsBinaryString(entry.file);
+}
+
 function parseNum(v) {
-  if (v == null) return 0;
-  const n = parseFloat(String(v).replace(/,/g,''));
-  return isNaN(n) ? 0 : n;
+if (v == null) return 0;
+const n = parseFloat(String(v).replace(/,/g,''));
+return isNaN(n) ? 0 : n;
 }
 
 // ─── Render File List ───────────────────────────────────
 function renderFileList() {
-  const el = document.getElementById('fileList');
-  if (!files.length) { el.innerHTML = ''; hideControls(); return; }
-  el.innerHTML = files.map((f, i) => `
-    <div class="file-item">
-      <span class="file-icon">${f.status==='ok'?'📄':f.status==='loading'?'⏳':'⚠️'}</span>
-      <div class="file-info">
-        <div class="file-name">${f.name}</div>
-        <div class="file-meta">${f.orderNo || '…'} · ${f.rows} rows</div>
-      </div>
-      <span class="file-badge ${f.status==='ok'?'badge-ok':f.status==='loading'?'badge-loading':'badge-err'}">
-        ${f.status==='ok'?'OK':f.status==='loading'?'อ่านอยู่...':'ERROR'}
-      </span>
-      <button class="btn-remove" onclick="removeFile(${i})" title="ลบ">✕</button>
-    </div>
-  `).join('');
-
-  const ready = files.filter(f => f.status === 'ok').length;
-  if (ready > 0) showControls();
+const el = document.getElementById('fileList');
+if (!files.length) { el.innerHTML = ''; hideControls(); return; }
+el.innerHTML = files.map((f, i) => `
+<div class="file-item">
+<span class="file-icon">${f.status==='ok'?'📄':f.status==='loading'?'⏳':'⚠️'}</span>
+<div class="file-info">
+<div class="file-name">${f.name}</div>
+<div class="file-meta">${f.orderNo || '…'} · ${f.rows} rows</div>
+</div>
+<span class="file-badge ${f.status==='ok'?'badge-ok':f.status==='loading'?'badge-loading':'badge-err'}">
+${f.status==='ok'?'OK':f.status==='loading'?'อ่านอยู่...':'ERROR'}
+</span>
+<button class="btn-remove" onclick="removeFile(${i})" title="ลบ">✕</button>
+</div>
+`).join('');
+const ready = files.filter(f => f.status === 'ok').length;
+if (ready > 0) showControls();
 }
 
 function removeFile(i) {
-  addLog(`ลบ ${files[i].name}`, 'info');
-  files.splice(i, 1);
-  renderFileList();
-  updateSummary();
-  document.getElementById('previewSection').style.display = 'none';
+addLog(`ลบ ${files[i].name}`, 'info');
+files.splice(i, 1);
+renderFileList();
+updateSummary();
+document.getElementById('previewSection').style.display = 'none';
 }
 
 // ─── Summary ─────────────────────────────────────────────
 function updateSummary() {
-  const okFiles = files.filter(f => f.status === 'ok');
-  const allRows = okFiles.flatMap(f => f.data);
-  const totalAmt = allRows.reduce((s, r) => s + r.amount, 0);
-  const orders = new Set(allRows.map(r => r.orderNo)).size;
-
-  document.getElementById('statFiles').textContent = okFiles.length;
-  document.getElementById('statOrders').textContent = orders;
-  document.getElementById('statRows').textContent = allRows.length.toLocaleString();
-  document.getElementById('statAmount').textContent = totalAmt.toLocaleString('th-TH', {minimumFractionDigits:2, maximumFractionDigits:2});
-
-  document.getElementById('summaryBar').style.display = okFiles.length ? 'flex' : 'none';
+const okFiles = files.filter(f => f.status === 'ok');
+const allRows = okFiles.flatMap(f => f.data);
+const totalAmt = allRows.reduce((s, r) => s + r.amount, 0);
+const orders = new Set(allRows.map(r => r.orderNo)).size;
+document.getElementById('statFiles').textContent = okFiles.length;
+document.getElementById('statOrders').textContent = orders;
+document.getElementById('statRows').textContent = allRows.length.toLocaleString();
+document.getElementById('statAmount').textContent = totalAmt.toLocaleString('th-TH', {minimumFractionDigits:2, maximumFractionDigits:2});
+document.getElementById('summaryBar').style.display = okFiles.length ? 'flex' : 'none';
 }
 
 function showControls() {
-  document.getElementById('controls').style.display = 'flex';
-  document.getElementById('optionsPanel').style.display = 'flex';
+document.getElementById('controls').style.display = 'flex';
+document.getElementById('optionsPanel').style.display = 'flex';
 }
+
 function hideControls() {
-  document.getElementById('controls').style.display = 'none';
-  document.getElementById('optionsPanel').style.display = 'none';
-  document.getElementById('summaryBar').style.display = 'none';
+document.getElementById('controls').style.display = 'none';
+document.getElementById('optionsPanel').style.display = 'none';
+document.getElementById('summaryBar').style.display = 'none';
 }
 
 // ─── Merge & Download ────────────────────────────────────
 document.getElementById('btnMerge').addEventListener('click', () => {
-  const rows = getMergedRows();
-  if (!rows.length) { addLog('ไม่มีข้อมูลที่จะรวม', 'err'); return; }
-
-  const headers = ['OrderNo','PrintedDate','CustCode','ItemCode','Description','Qty','Unit','Barcode','UnitPrice','Discount','Amount'];
-  const useHeader = document.getElementById('chkHeader').checked;
-  const outData = useHeader ? [headers, ...rows.map(rowToArr)] : rows.map(rowToArr);
-
-  const ws = XLSX.utils.aoa_to_sheet(outData);
-  // column widths
-  ws['!cols'] = [14,14,10,14,30,8,6,14,10,10,12].map(w => ({wch:w}));
-
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-  const fname = (document.getElementById('outFilename').value || 'รวม-sales-order') + '.xlsx';
-  XLSX.writeFile(wb, fname);
-  addLog(`✓ ดาวน์โหลด "${fname}" (${rows.length} rows)`, 'ok');
+const rows = getMergedRows();
+if (!rows.length) { addLog('ไม่มีข้อมูลที่จะรวม', 'err'); return; }
+const headers = ['OrderNo','PrintedDate','CustCode','ItemCode','Description','Qty','Unit','Barcode','UnitPrice','Discount','Amount'];
+const useHeader = document.getElementById('chkHeader').checked;
+const outData = useHeader ? [headers, ...rows.map(rowToArr)] : rows.map(rowToArr);
+const ws = XLSX.utils.aoa_to_sheet(outData);
+ws['!cols'] = [14,14,10,14,30,8,6,14,10,10,12].map(w => ({wch:w}));
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+const fname = (document.getElementById('outFilename').value || 'รวมแถม-ค่าขนส่ง') + '.xlsx';
+XLSX.writeFile(wb, fname);
+addLog(`✓ ดาวน์โหลด "${fname}" (${rows.length} rows)`, 'ok');
 });
 
 // ─── Preview ─────────────────────────────────────────────
 document.getElementById('btnPreview').addEventListener('click', () => {
-  const rows = getMergedRows();
-  if (!rows.length) { addLog('ไม่มีข้อมูล', 'warn'); return; }
-
-  const preview = rows.slice(0, 50);
-  document.getElementById('previewCount').textContent = `แสดง ${preview.length} / ${rows.length} rows`;
-
-  const headers = ['Order No.','วันที่','รหัสลูกค้า','Item Code','Description','จำนวน','หน่วย','Unit Price','ส่วนลด','Amount'];
-  const html = `
-    <table>
-      <thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-      <tbody>
-        ${preview.map(r => `<tr>
-          <td class="mono">${r.orderNo}</td>
-          <td>${r.printedDate}</td>
-          <td>${r.custCode}</td>
-          <td class="mono">${r.itemCode}</td>
-          <td>${r.description}</td>
-          <td class="num">${r.qty}</td>
-          <td>${r.unit}</td>
-          <td class="num mono">${r.unitPrice.toLocaleString()}</td>
-          <td class="num">${r.discount > 0 ? r.discount.toFixed(2)+'%' : '-'}</td>
-          <td class="num mono">${r.amount.toLocaleString('th-TH',{minimumFractionDigits:2})}</td>
-        </tr>`).join('')}
-      </tbody>
-    </table>`;
-
-  document.getElementById('tableWrap').innerHTML = html;
-  document.getElementById('previewSection').style.display = 'block';
-  document.getElementById('previewSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+const rows = getMergedRows();
+if (!rows.length) { addLog('ไม่มีข้อมูล', 'warn'); return; }
+const preview = rows.slice(0, 50);
+document.getElementById('previewCount').textContent = `แสดง ${preview.length} / ${rows.length} rows`;
+const headers = ['Order No.','วันที่','รหัสลูกค้า','Item Code','Description','จำนวน','หน่วย','Unit Price','ส่วนลด','Amount'];
+const html = `
+<table>
+<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+<tbody>
+${preview.map(r => `<tr>
+<td class="mono">${r.orderNo}</td>
+<td>${r.printedDate}</td>
+<td>${r.custCode}</td>
+<td class="mono">${r.itemCode}</td>
+<td>${r.description}</td>
+<td class="num">${r.qty}</td>
+<td>${r.unit}</td>
+<td class="num mono">${r.unitPrice.toLocaleString()}</td>
+<td class="num">${r.discount > 0 ? r.discount.toFixed(2)+'%' : '-'}</td>
+<td class="num mono">${r.amount.toLocaleString('th-TH',{minimumFractionDigits:2})}</td>
+</tr>`).join('')}
+</tbody>
+</table>`;
+document.getElementById('tableWrap').innerHTML = html;
+document.getElementById('previewSection').style.display = 'block';
+document.getElementById('previewSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 // ─── Clear ────────────────────────────────────────────────
 document.getElementById('btnClear').addEventListener('click', () => {
-  files = [];
-  renderFileList();
-  updateSummary();
-  document.getElementById('logBox').innerHTML = '';
-  document.getElementById('logBox').classList.remove('visible');
-  document.getElementById('previewSection').style.display = 'none';
+files = [];
+renderFileList();
+updateSummary();
+document.getElementById('logBox').innerHTML = '';
+document.getElementById('logBox').classList.remove('visible');
+document.getElementById('previewSection').style.display = 'none';
 });
 
 // ─── Helpers ─────────────────────────────────────────────
 function getMergedRows() {
-  const sortByOrder = document.getElementById('chkSort').checked;
-  let rows = files.filter(f => f.status === 'ok').flatMap(f => f.data);
-  if (sortByOrder) rows.sort((a,b) => a.orderNo.localeCompare(b.orderNo));
-  return rows;
+const sortByOrder = document.getElementById('chkSort').checked;
+let rows = files.filter(f => f.status === 'ok').flatMap(f => f.data);
+if (sortByOrder) rows.sort((a,b) => a.orderNo.localeCompare(b.orderNo));
+return rows;
 }
 
 function rowToArr(r) {
-  return [r.orderNo, r.printedDate, r.custCode, r.itemCode, r.description, r.qty, r.unit, r.barcode, r.unitPrice, r.discount, r.amount];
+return [r.orderNo, r.printedDate, r.custCode, r.itemCode, r.description, r.qty, r.unit, r.barcode, r.unitPrice, r.discount, r.amount];
 }
 
 function addLog(msg, type='info') {
-  const el = document.getElementById('logBox');
-  el.classList.add('visible');
-  el.innerHTML += `<div class="log-${type}">${msg}</div>`;
-  el.scrollTop = el.scrollHeight;
+const el = document.getElementById('logBox');
+el.classList.add('visible');
+el.innerHTML += `<div class="log-${type}">${msg}</div>`;
+el.scrollTop = el.scrollHeight;
 }
 </script>
 </body>
